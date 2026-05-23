@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeaLeafNet — Tea Leaf Disease Detection</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🍃</div>
+    <div>
+      <div class="logo-title">TeaLeafNet</div>
+      <div class="logo-sub">Disease Detection System</div>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="#" class="nav-item active" data-tab="detect"><span class="nav-icon">🔬</span><span>Detect Disease</span></a>
+    <a href="#" class="nav-item" data-tab="assistant"><span class="nav-icon">🤖</span><span>AI Assistant</span></a>
+    <a href="#" class="nav-item" data-tab="dashboard"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+    <a href="#" class="nav-item" data-tab="history"><span class="nav-icon">🕓</span><span>History</span></a>
+    <a href="#" class="nav-item" data-tab="about"><span class="nav-icon">📖</span><span>About Model</span></a>
+  </nav>
+  <div class="sidebar-stats">
+    <div class="ss-title">Live Stats</div>
+    <div class="ss-row"><span>Total Scans</span><span id="totalScans">0</span></div>
+    <div class="ss-row"><span>Defective</span><span id="defectCount" style="color:#e05252">0</span></div>
+    <div class="ss-row"><span>Healthy</span><span id="healthyCount" style="color:#4caf50">0</span></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main-content">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title" id="pageTitle">Disease Detection</h1>
+      <span class="page-sub" id="pageSub">Upload or select a tea leaf image to begin analysis</span>
+    </div>
+    <div class="topbar-right">
+      <div class="model-badge"><span class="pulse-dot"></span>DenseNet121 + Groq AI</div>
+      <div class="ai-status-badge" id="aiStatusBadge">✨ Groq AI Ready</div>
+      <div class="time-badge" id="timeBadge"></div>
+    </div>
+  </header>
+
+  <!-- DETECT TAB -->
+  <div id="tab-detect" class="tab-content active">
+    <div class="detect-grid">
+      <div class="detect-left">
+        <div class="card upload-card">
+          <div class="card-header"><span class="card-icon">📁</span><span class="card-label">Input Image</span></div>
+          <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+            <div class="upload-graphic">
+              <div class="upload-circle"><span style="font-size:2.5rem">🌿</span></div>
+              <div class="upload-rings"><div class="ring r1"></div><div class="ring r2"></div></div>
+            </div>
+            <p class="upload-main">Click to upload leaf image</p>
+            <p class="upload-sub">or drag & drop · PNG, JPG, JPEG</p>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" style="display:none">
+          <div class="preview-wrap" id="previewWrap" style="display:none">
+            <div class="preview-img-box">
+              <img id="previewImg" src="" alt="Leaf preview">
+              <div class="preview-overlay"><button class="overlay-btn" onclick="clearImage()">✕ Clear</button></div>
+            </div>
+            <div class="preview-meta" id="previewMeta"></div>
+          </div>
+        </div>
+
+        <div class="card sample-card">
+          <div class="card-header"><span class="card-icon">🗂</span><span class="card-label">Sample Leaves (Simulated)</span></div>
+          <div class="samples-grid">
+            <div class="sample-tile" onclick="loadSample('healthy')" id="st-healthy"><div class="sample-emoji">🌿</div><div class="sample-name">Healthy</div><div class="sample-tag safe">Safe</div></div>
+            <div class="sample-tile" onclick="loadSample('blight')" id="st-blight"><div class="sample-emoji">🍂</div><div class="sample-name">Blight</div><div class="sample-tag danger">High Risk</div></div>
+            <div class="sample-tile" onclick="loadSample('anthracnose')" id="st-anthracnose"><div class="sample-emoji">🍁</div><div class="sample-name">Anthracnose</div><div class="sample-tag warn">Medium</div></div>
+            <div class="sample-tile" onclick="loadSample('rust')" id="st-rust"><div class="sample-emoji">🟤</div><div class="sample-name">Gray Blight</div><div class="sample-tag warn">Medium</div></div>
+            <div class="sample-tile" onclick="loadSample('helopeltis')" id="st-helopeltis"><div class="sample-emoji">🪲</div><div class="sample-name">Helopeltis</div><div class="sample-tag danger">High Risk</div></div>
+            <div class="sample-tile" onclick="loadSample('red')" id="st-red"><div class="sample-emoji">🔴</div><div class="sample-name">Red Leaf Spot</div><div class="sample-tag warn">Medium</div></div>
+            <div class="sample-tile" onclick="loadSample('white')" id="st-white"><div class="sample-emoji">⚪</div><div class="sample-name">White Spot</div><div class="sample-tag safe">Low</div></div>
+            <div class="sample-tile" onclick="loadSample('algal')" id="st-algal"><div class="sample-emoji">🟢</div><div class="sample-name">Algal Leaf</div><div class="sample-tag warn">Medium</div></div>
+          </div>
+        </div>
+
+        <button class="analyze-btn" id="analyzeBtn" onclick="analyzeLeaf()" disabled>
+          <span class="btn-icon">🧠</span>Run Analysis
+        </button>
+      </div>
+
+      <div class="detect-right">
+        <div class="card pipeline-card">
+          <div class="card-header"><span class="card-icon">⚡</span><span class="card-label">Processing Pipeline</span></div>
+          <div class="pipeline-steps">
+            <div class="pipe-step" id="ps1"><div class="ps-num">1</div><div class="ps-body"><div class="ps-title">Image Preprocessing</div><div class="ps-sub">Resize · Normalize · Augment</div></div><span class="ps-status" id="pss1">—</span></div>
+            <div class="pipe-arrow">↓</div>
+            <div class="pipe-step" id="ps2"><div class="ps-num">2</div><div class="ps-body"><div class="ps-title">DenseNet121 Extraction</div><div class="ps-sub">1024-dim feature vector</div></div><span class="ps-status" id="pss2">—</span></div>
+            <div class="pipe-arrow">↓</div>
+            <div class="pipe-step" id="ps3"><div class="ps-num">3</div><div class="ps-body"><div class="ps-title">Groq AI Classification</div><div class="ps-sub">LLaMA Vision · Real-time</div></div><span class="ps-status" id="pss3">—</span></div>
+            <div class="pipe-arrow">↓</div>
+            <div class="pipe-step" id="ps4"><div class="ps-num">4</div><div class="ps-body"><div class="ps-title">Decision Engine</div><div class="ps-sub">Verdict · Severity · Action</div></div><span class="ps-status" id="pss4">—</span></div>
+          </div>
+        </div>
+
+        <div class="card result-card">
+          <div class="card-header"><span class="card-icon">🧬</span><span class="card-label">Analysis Result</span></div>
+          <div id="resultBody">
+            <div class="result-placeholder"><div class="placeholder-icon">🔍</div><p>No analysis yet</p><p class="placeholder-sub">Select a sample or upload an image, then click "Run Analysis"</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI ASSISTANT TAB -->
+  <div id="tab-assistant" class="tab-content">
+    <div class="assistant-wrap">
+      <div class="assistant-header-card card">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#1a4a28,#4caf50);display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0">🤖</div>
+          <div>
+            <div style="font-weight:700;font-size:15px;color:#1a2e1d">TeaLeaf AI Assistant</div>
+            <div style="font-size:11px;color:#7a9e7f;margin-top:2px">Powered by Groq · Ask anything about tea leaf diseases, treatments & care</div>
+          </div>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:6px;background:#e8f5e9;padding:6px 12px;border-radius:20px">
+            <span style="width:7px;height:7px;border-radius:50%;background:#4caf50;display:inline-block;animation:pulse 1.5s infinite"></span>
+            <span style="font-size:11px;font-weight:700;color:#2e7d32">Groq Online</span>
+          </div>
+        </div>
+        <div class="quick-prompts" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:7px">
+          <button class="qp-btn" onclick="sendQuickPrompt('What are the symptoms of Tea Blight?')">🍂 Tea Blight symptoms</button>
+          <button class="qp-btn" onclick="sendQuickPrompt('How to treat Anthracnose in tea plants?')">💊 Treat Anthracnose</button>
+          <button class="qp-btn" onclick="sendQuickPrompt('What is Helopeltis and how to prevent it?')">🪲 Helopeltis prevention</button>
+          <button class="qp-btn" onclick="sendQuickPrompt('Which tea diseases are most common in India?')">🇮🇳 Diseases in India</button>
+          <button class="qp-btn" onclick="sendQuickPrompt('How does DenseNet121 work for image classification?')">🧠 How DenseNet works</button>
+          <button class="qp-btn" onclick="sendQuickPrompt('What fungicides are effective for tea leaf spot diseases?')">🧪 Fungicide options</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-bubble">
+            <strong>Hello! I'm your TeaLeaf AI Assistant.</strong><br><br>
+            I can help you with:<br>
+            🍃 Tea leaf disease identification & symptoms<br>
+            💊 Treatment & fungicide recommendations<br>
+            🌱 Plant care and disease prevention<br>
+            🧠 Model architecture questions<br><br>
+            Ask me anything about tea leaf health!
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-wrap">
+        <textarea id="chatInput" class="chat-input" placeholder="Ask about tea leaf diseases, treatments, the AI model..." rows="1" onkeydown="handleChatKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="chat-send-btn" id="chatSendBtn" onclick="sendChat()">
+          <span id="sendBtnContent">➤</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div id="tab-dashboard" class="tab-content">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+      <span style="font-size:13px;font-weight:700;color:#1a2e1d;">Live Session Stats</span>
+      <span style="font-size:10px;background:#e8f5e9;color:#2e7d32;border-radius:10px;padding:2px 8px;font-weight:600;">From Your Scans</span>
+    </div>
+    <div class="live-stats-grid">
+      <div class="live-stat-card"><div class="ls-num" id="dash-total" style="color:#1a4a28">0</div><div class="ls-lbl">Total Scans</div><div class="ls-sub">This session</div></div>
+      <div class="live-stat-card"><div class="ls-num" id="dash-healthy" style="color:#4caf50">0</div><div class="ls-lbl">Healthy Passed</div><div class="ls-sub">PASS verdict</div></div>
+      <div class="live-stat-card"><div class="ls-num" id="dash-defect" style="color:#e05252">0</div><div class="ls-lbl">Defective Found</div><div class="ls-sub">REJECT + REVIEW</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+      <span style="font-size:13px;font-weight:700;color:#1a2e1d;">Model Performance Metrics</span>
+      <span style="font-size:10px;background:#fff8e1;color:#e65100;border-radius:10px;padding:2px 8px;font-weight:600;">Training Data</span>
+    </div>
+    <div class="dash-grid">
+      <div class="card metric-card"><div class="metric-num" style="color:#4caf50">98.2%</div><div class="metric-lbl">Model Accuracy</div><div class="metric-bar"><div class="metric-fill" style="width:98.2%;background:#4caf50"></div></div></div>
+      <div class="card metric-card"><div class="metric-num" style="color:#2196f3">97.8%</div><div class="metric-lbl">Precision</div><div class="metric-bar"><div class="metric-fill" style="width:97.8%;background:#2196f3"></div></div></div>
+      <div class="card metric-card"><div class="metric-num" style="color:#ff9800">97.5%</div><div class="metric-lbl">Recall</div><div class="metric-bar"><div class="metric-fill" style="width:97.5%;background:#ff9800"></div></div></div>
+      <div class="card metric-card"><div class="metric-num" style="color:#9c27b0">97.6%</div><div class="metric-lbl">F1 Score</div><div class="metric-bar"><div class="metric-fill" style="width:97.6%;background:#9c27b0"></div></div></div>
+    </div>
+    <div class="dash-row2">
+      <div class="card" style="flex:1">
+        <div class="card-header"><span class="card-icon">🏆</span><span class="card-label">Model Comparison</span></div>
+        <div class="comparison-table">
+          <div class="ct-row ct-head"><span>Model</span><span>Accuracy</span><span>Precision</span><span>F1</span><span>Status</span></div>
+          <div class="ct-row best"><span>DenseNet121 + XGBoost</span><span>98.2%</span><span>97.8%</span><span>97.6%</span><span class="tag-best">★ Best</span></div>
+          <div class="ct-row"><span>DenseNet121 + SVM</span><span>96.4%</span><span>96.1%</span><span>95.9%</span><span class="tag-ok">Good</span></div>
+          <div class="ct-row"><span>VGG16 + XGBoost</span><span>95.1%</span><span>94.7%</span><span>94.5%</span><span class="tag-ok">Good</span></div>
+          <div class="ct-row"><span>ResNet50 + RF</span><span>93.2%</span><span>92.8%</span><span>92.5%</span><span class="tag-base">Base</span></div>
+          <div class="ct-row"><span>Plain CNN</span><span>87.4%</span><span>86.9%</span><span>86.5%</span><span class="tag-base">Base</span></div>
+        </div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="card-header"><span class="card-icon">📊</span><span class="card-label">Session Disease Distribution</span></div>
+        <div id="liveDiseaseChart" class="bar-chart">
+          <p style="color:#adc5af;font-size:12px;text-align:center;padding:20px 0">Run some analyses to see distribution</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history" class="tab-content">
+    <div class="card" style="max-width:960px">
+      <div class="card-header">
+        <span class="card-icon">🕓</span>
+        <span class="card-label">Detection History</span>
+        <span style="margin-left:8px;font-size:10px;background:#e8f5e9;color:#2e7d32;border-radius:10px;padding:2px 8px;font-weight:600;">localStorage</span>
+        <button onclick="exportCSV()" style="margin-left:auto;background:#e3f2fd;color:#1565c0;border:none;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:600;margin-right:6px">↓ Export CSV</button>
+        <button onclick="clearHistory()" style="background:#ffeaea;color:#c62828;border:none;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer">Clear All</button>
+      </div>
+      <div id="historyTable">
+        <div class="empty-history"><div style="font-size:3rem;margin-bottom:1rem">📋</div><p>No detections yet. Run an analysis from the Detect tab.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABOUT TAB -->
+  <div id="tab-about" class="tab-content">
+    <div class="about-grid">
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🧬</span><span class="card-label">About TeaLeafNet</span></div>
+        <div class="about-body">
+          <p>TeaLeafNet is a hybrid deep learning system combining <strong>DenseNet121</strong> (for visual feature extraction) with <strong>XGBoost</strong> gradient boosting for robust tea leaf disease classification.</p>
+          <p style="margin-top:1rem">This web interface uses <strong>Groq AI (LLaMA Vision)</strong> for real-time visual analysis of uploaded leaf images, providing genuine AI-powered disease detection at ultra-fast inference speeds.</p>
+          <div class="about-tags">
+            <span class="atag">Machine Learning</span><span class="atag">Computer Vision</span><span class="atag">Transfer Learning</span>
+            <span class="atag">Boosting Algorithms</span><span class="atag">CNN Classification</span><span class="atag">Groq AI Vision</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🗂</span><span class="card-label">Dataset Info</span></div>
+        <div class="about-body">
+          <div class="info-row"><span>Source</span><span>Mendeley Data Repository</span></div>
+          <div class="info-row"><span>Total Images</span><span>4,320</span></div>
+          <div class="info-row"><span>Classes</span><span>7 (Healthy + 6 Diseases)</span></div>
+          <div class="info-row"><span>Split</span><span>80% Train / 20% Test</span></div>
+          <div class="info-row"><span>Resolution</span><span>224 × 224 px (normalized)</span></div>
+          <div class="info-row"><span>Augmentation</span><span>Flip, Rotate, Zoom, Brightness</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">⚙️</span><span class="card-label">Architecture</span></div>
+        <div class="arch-flow">
+          <div class="arch-block" style="background:#e8f5e9;border-left:4px solid #4caf50"><strong>Input Layer</strong>Tea Leaf Image (224×224×3)</div>
+          <div class="arch-arrow">↓</div>
+          <div class="arch-block" style="background:#e3f2fd;border-left:4px solid #2196f3"><strong>DenseNet121</strong>Feature Extraction (1024-dim) · Pre-trained on ImageNet</div>
+          <div class="arch-arrow">↓</div>
+          <div class="arch-block" style="background:#fff3e0;border-left:4px solid #ff9800"><strong>XGBoost + Groq Vision</strong>Gradient Boosting · Ultra-fast AI Analysis</div>
+          <div class="arch-arrow">↓</div>
+          <div class="arch-block" style="background:#f3e5f5;border-left:4px solid #9c27b0"><strong>Output</strong>7-Class Prediction + Confidence Score + Recommendation</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-icon">🏷</span><span class="card-label">Disease Classes</span></div>
+        <div class="disease-list">
+          <div class="dl-row"><span class="dl-emoji">🌿</span><span class="dl-name">Healthy</span><span class="tag-best">Pass</span></div>
+          <div class="dl-row"><span class="dl-emoji">🍂</span><span class="dl-name">Tea Blight</span><span class="tag-danger">Reject</span></div>
+          <div class="dl-row"><span class="dl-emoji">🍁</span><span class="dl-name">Anthracnose</span><span class="tag-danger">Reject</span></div>
+          <div class="dl-row"><span class="dl-emoji">🟤</span><span class="dl-name">Gray Blight</span><span class="tag-warn">Review</span></div>
+          <div class="dl-row"><span class="dl-emoji">🪲</span><span class="dl-name">Helopeltis</span><span class="tag-danger">Reject</span></div>
+          <div class="dl-row"><span class="dl-emoji">🔴</span><span class="dl-name">Red Leaf Spot</span><span class="tag-warn">Review</span></div>
+          <div class="dl-row"><span class="dl-emoji">⚪</span><span class="dl-name">White Spot</span><span class="tag-warn">Review</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="js/app.js"></script>
+</body>
+</html>
